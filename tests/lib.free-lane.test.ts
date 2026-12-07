@@ -23,8 +23,9 @@ beforeEach(() => {
 });
 
 describe("OpenCode Free lane", () => {
-  it("only treats -free models as free", () => {
+  it("treats -free models and opencode/big-pickle as free", () => {
     expect(isFreeModel("opencode/hy4-flash-free")).toBe(true);
+    expect(isFreeModel("opencode/big-pickle")).toBe(true);
     expect(isFreeModel("anthropic/claude-sonnet-5.5")).toBe(false);
   });
 
@@ -99,6 +100,27 @@ describe("OpenCode Free lane", () => {
     observeFailure("session-3", { type: "FreeTierError", status: 403 });
     expect(readFreeLane().verdict).toBe("blocked");
     expect(freeLaneStatus(readFreeLane())).toContain("Blocked");
+  });
+
+  it("records provider.free-limit on opencode/big-pickle and unseen sessions as throttled", () => {
+    observeModelSelection("session-bp", "opencode/big-pickle");
+    const bigPickleObs = observeFailure("session-bp", {
+      type: "provider.free-limit",
+      message: "Free usage limit reached.",
+      status: 429,
+      retryAfterMs: 15_625_000,
+    });
+    expect(bigPickleObs?.model).toBe("opencode/big-pickle");
+    expect(bigPickleObs?.verdict).toBe("throttled");
+
+    const unseenObs = observeFailure("session-unseen", {
+      type: "provider.free-limit",
+      message: "Free usage limit reached.",
+      status: 429,
+      retryAfterMs: 120_000,
+    });
+    expect(unseenObs?.model).toBe("opencode/free");
+    expect(unseenObs?.verdict).toBe("throttled");
   });
 
   it("ignores failures on paid models", () => {

@@ -39,9 +39,9 @@ const freeLaneState = ((globalThis as Record<symbol, unknown>)[FREE_LANE_STATE] 
   models: new Map<string, FreeModelObservation>(),
 }) as FreeLaneState;
 
-/** Free models on Zen are the `-free` models; contributor models use `-free` in their id too. */
+/** Free models on Zen are the `-free` models plus `big-pickle`; contributor models use `-free` too. */
 export function isFreeModel(model: string): boolean {
-  return /-free$/iu.test(model);
+  return /-free$/iu.test(model) || /^(?:opencode\/)?big-pickle$/iu.test(model);
 }
 
 export function modelReference(providerID: string | undefined, id: string): string {
@@ -58,9 +58,20 @@ function observedModel(sessionID: string): string | undefined {
   return model && isFreeModel(model) ? model : undefined;
 }
 
+function isExplicitFreeTierFailure(error: FreeLaneFailure): boolean {
+  const detail = `${error.response?.body ?? ""} ${error.message ?? ""}`;
+  return (
+    error.type === "provider.free-limit" ||
+    error.type === "FreeUsageLimitError" ||
+    error.type === "FreeTierError" ||
+    /free usage limit|FreeUsageLimitError|FreeTierError/i.test(detail)
+  );
+}
+
 function classifyFailure(error: FreeLaneFailure): FreeLaneVerdict | undefined {
   const detail = `${error.response?.body ?? ""} ${error.message ?? ""}`;
   if (
+    error.type === "provider.free-limit" ||
     error.type === "FreeUsageLimitError" ||
     error.type === "QuotaExceeded" ||
     error.status === 429 ||
@@ -79,7 +90,12 @@ export function observeFailure(
   sessionID: string,
   error: FreeLaneFailure,
 ): FreeModelObservation | undefined {
-  const model = observedModel(sessionID);
+  const selected = freeLaneState.sessions.get(sessionID);
+  const model =
+    observedModel(sessionID) ??
+    (isExplicitFreeTierFailure(error) && (!selected || selected.startsWith("opencode/"))
+      ? (selected ?? "opencode/free")
+      : undefined);
   const verdict = classifyFailure(error);
   if (!model || !verdict) return undefined;
   const observation: FreeModelObservation = {
