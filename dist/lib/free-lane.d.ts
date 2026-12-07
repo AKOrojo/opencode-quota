@@ -23,7 +23,7 @@ export interface FreeLaneFailure {
     };
     retryAfterMs?: number;
 }
-/** Free models on Zen are the `-free` models; contributor models use `-free` in their id too. */
+/** Free models on Zen are the `-free` models plus `big-pickle`; contributor models use `-free` too. */
 export declare function isFreeModel(model: string): boolean;
 export declare function modelReference(providerID: string | undefined, id: string): string;
 /** Records the model a session is using. Called from OpenCode's `session.model.selected` event. */

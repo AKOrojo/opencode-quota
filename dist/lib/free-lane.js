@@ -13,9 +13,9 @@ const freeLaneState = (globalThis[FREE_LANE_STATE] ??= {
     sessions: new Map(),
     models: new Map(),
 });
-/** Free models on Zen are the `-free` models; contributor models use `-free` in their id too. */
+/** Free models on Zen are the `-free` models plus `big-pickle`; contributor models use `-free` too. */
 export function isFreeModel(model) {
-    return /-free$/iu.test(model);
+    return /-free$/iu.test(model) || /^(?:opencode\/)?big-pickle$/iu.test(model);
 }
 export function modelReference(providerID, id) {
     return providerID && !id.includes("/") ? `${providerID}/${id}` : id;
@@ -28,9 +28,17 @@ function observedModel(sessionID) {
     const model = freeLaneState.sessions.get(sessionID);
     return model && isFreeModel(model) ? model : undefined;
 }
+function isExplicitFreeTierFailure(error) {
+    const detail = `${error.response?.body ?? ""} ${error.message ?? ""}`;
+    return (error.type === "provider.free-limit" ||
+        error.type === "FreeUsageLimitError" ||
+        error.type === "FreeTierError" ||
+        /free usage limit|FreeUsageLimitError|FreeTierError/i.test(detail));
+}
 function classifyFailure(error) {
     const detail = `${error.response?.body ?? ""} ${error.message ?? ""}`;
-    if (error.type === "FreeUsageLimitError" ||
+    if (error.type === "provider.free-limit" ||
+        error.type === "FreeUsageLimitError" ||
         error.type === "QuotaExceeded" ||
         error.status === 429 ||
         /free usage limit|rate limit/i.test(detail)) {
@@ -43,7 +51,11 @@ function classifyFailure(error) {
 }
 /** Records the outcome of a real turn. Returns the observation when the turn used a free model. */
 export function observeFailure(sessionID, error) {
-    const model = observedModel(sessionID);
+    const selected = freeLaneState.sessions.get(sessionID);
+    const model = observedModel(sessionID) ??
+        (isExplicitFreeTierFailure(error) && (!selected || selected.startsWith("opencode/"))
+            ? (selected ?? "opencode/free")
+            : undefined);
     const verdict = classifyFailure(error);
     if (!model || !verdict)
         return undefined;

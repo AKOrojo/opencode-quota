@@ -445,10 +445,14 @@ export function createQuotaServerPlugin(options = {}) {
                     }
                     // Free-tier availability comes from turns that already happened, not from a probe.
                     if (event.type === "session.step.failed" || event.type === "session.execution.failed") {
-                        observeFailure(event.data.sessionID, event.data.error);
+                        if (observeFailure(event.data.sessionID, event.data.error)) {
+                            void store.refresh({ reason: "manual", providerIds: ["opencode-free"] });
+                        }
                     }
                     if (event.type === "session.step.ended" && event.data.finish !== "error") {
-                        observeSuccess(event.data.sessionID);
+                        if (observeSuccess(event.data.sessionID)) {
+                            void store.refresh({ reason: "manual", providerIds: ["opencode-free"] });
+                        }
                     }
                 }
             })().catch((error) => {
