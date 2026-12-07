@@ -106,7 +106,7 @@ function waitWords(ms) {
 export function freeLaneStatus(snapshot) {
     switch (snapshot.verdict) {
         case "available":
-            return "Available (a free-model turn succeeded)";
+            return "Available";
         case "throttled":
             return `Rate limited, retry in ${waitWords(snapshot.retryAfterMs ?? DEFAULT_RETRY_MS)}`;
         case "blocked":

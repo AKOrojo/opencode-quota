@@ -51,6 +51,7 @@ describe("OpenCode Free lane", () => {
       "opencode-free.availability",
       "opencode-free.model.opencode-deepseek-v4-1-flash-free",
     ]);
+    expect(freeLaneStatus(readFreeLane())).toBe("Available");
   });
 
   it("records a real 429 as throttled without sending a request", () => {
