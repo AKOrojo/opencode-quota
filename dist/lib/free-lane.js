@@ -29,10 +29,11 @@ function observedModel(sessionID) {
     return model && isFreeModel(model) ? model : undefined;
 }
 function classifyFailure(error) {
-    const body = error.response?.body ?? "";
+    const detail = `${error.response?.body ?? ""} ${error.message ?? ""}`;
     if (error.type === "FreeUsageLimitError" ||
+        error.type === "QuotaExceeded" ||
         error.status === 429 ||
-        /free usage limit|rate limit/i.test(body)) {
+        /free usage limit|rate limit/i.test(detail)) {
         return "throttled";
     }
     if (error.type === "FreeTierError" || error.status === 403) {

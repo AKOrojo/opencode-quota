@@ -16,6 +16,7 @@ export interface FreeModelObservation {
 }
 export interface FreeLaneFailure {
     type?: string;
+    message?: string;
     status?: number;
     response?: {
         body?: string;

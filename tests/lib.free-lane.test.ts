@@ -68,6 +68,16 @@ describe("OpenCode Free lane", () => {
     expect(freeLaneStatus(readFreeLane())).toContain("Rate limited, retry in");
   });
 
+  it("records QuotaExceeded or message-only free usage limit errors as throttled", () => {
+    observeModelSelection("session-1", "opencode/hy4-flash-free");
+    const observation = observeFailure("session-1", {
+      type: "QuotaExceeded",
+      message: "Free usage limit reached. Free models work in OpenCode",
+    });
+    expect(observation?.verdict).toBe("throttled");
+    expect(freeLaneStatus(readFreeLane())).toBe("Rate limited, retry in 6 h");
+  });
+
   it("does not let another free model's success clear a live shared cooldown", () => {
     observeModelSelection("session-1", "opencode/hy4-flash-free");
     observeFailure("session-1", { type: "FreeUsageLimitError", status: 429, retryAfterMs: 60_000 });

@@ -22,6 +22,7 @@ export interface FreeModelObservation {
 
 export interface FreeLaneFailure {
   type?: string;
+  message?: string;
   status?: number;
   response?: { body?: string };
   retryAfterMs?: number;
@@ -58,11 +59,12 @@ function observedModel(sessionID: string): string | undefined {
 }
 
 function classifyFailure(error: FreeLaneFailure): FreeLaneVerdict | undefined {
-  const body = error.response?.body ?? "";
+  const detail = `${error.response?.body ?? ""} ${error.message ?? ""}`;
   if (
     error.type === "FreeUsageLimitError" ||
+    error.type === "QuotaExceeded" ||
     error.status === 429 ||
-    /free usage limit|rate limit/i.test(body)
+    /free usage limit|rate limit/i.test(detail)
   ) {
     return "throttled";
   }
