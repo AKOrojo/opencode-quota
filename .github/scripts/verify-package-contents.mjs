@@ -1,4 +1,5 @@
 import { spawnSync } from "node:child_process";
+import { existsSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { isBuiltin } from "node:module";
 import path from "node:path";
@@ -135,6 +136,30 @@ if (unprovided.length > 0 || guiSource.includes("import(")) {
 }
 
 const distCount = files.filter((file) => file.startsWith("dist/")).length;
+
+// Git installs (`opencode plugin add github:...`) ship the committed tree, not this tarball,
+// and `dist/` is gitignored, so a newly built file must be force-added or the installed plugin
+// fails to resolve it. Catch that here instead of in someone's OpenCode log.
+if (existsSync(path.join(repoRoot, ".git"))) {
+  const trackedResult = spawnSync("git", ["ls-files", "--", "dist"], {
+    cwd: repoRoot,
+    encoding: "utf8",
+  });
+  if (trackedResult.error) throw trackedResult.error;
+  if (trackedResult.status !== 0) {
+    if (trackedResult.stderr) process.stderr.write(trackedResult.stderr);
+    throw new Error("git ls-files dist failed.");
+  }
+  const tracked = new Set(trackedResult.stdout.split("\n").filter(Boolean));
+  const untracked = files.filter((file) => file.startsWith("dist/") && !tracked.has(file));
+  if (untracked.length > 0) {
+    console.error("dist files are built but not committed (git installs would miss them):");
+    for (const file of untracked) console.error(`- ${file}`);
+    console.error("Run: git add -f <file>");
+    process.exit(1);
+  }
+}
+
 console.log(
   `npm contents verified: ${files.length} files (${distCount} dist files plus package.json, README.md, and LICENSE).`,
 );
