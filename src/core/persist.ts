@@ -18,7 +18,7 @@ import { writeJsonAtomic } from "../lib/atomic-json.js";
 import { type LockFence, withFileLock } from "../lib/file-lock.js";
 import { isRecord } from "../lib/json-guards.js";
 import { getOpencodeRuntimeDirs } from "../lib/opencode-runtime-paths.js";
-import { isQuotaErrorCode } from "./errors.js";
+import { classifyError, isQuotaErrorCode } from "./errors.js";
 import { safeDetail } from "./redact.js";
 import type { QuotaError, QuotaRow, ResetNotice } from "./types.js";
 import { LABEL_MAX_CODE_POINTS, validateRows } from "./validate.js";
@@ -79,7 +79,7 @@ function optionalTime(value: unknown): number | undefined | null {
   return typeof value === "number" && Number.isFinite(value) ? value : null;
 }
 
-function parseError(value: unknown): QuotaError | undefined | null {
+function parseError(value: unknown, checkedAtMs?: number): QuotaError | undefined | null {
   if (value === undefined) return undefined;
   if (!isRecord(value)) return null;
   const { code, status, retryAtMs, tool, missing, detail } = value;
@@ -90,6 +90,16 @@ function parseError(value: unknown): QuotaError | undefined | null {
   if (typeof tool === "string") error.tool = safeDetail(tool, 40);
   if (missing === true) error.missing = true;
   if (typeof detail === "string") error.detail = safeDetail(detail, DETAIL_MAX_LENGTH);
+  // Re-classify stale fallback "internal" errors after rule updates without waiting out backoff.
+  if (error.code === "internal" && error.detail) {
+    const reclassified = classifyError(error.detail, checkedAtMs);
+    if (reclassified.code !== "internal") {
+      return {
+        ...reclassified,
+        ...(error.retryAtMs === undefined ? {} : { retryAtMs: error.retryAtMs }),
+      };
+    }
+  }
   return error;
 }
 
@@ -116,7 +126,7 @@ function parseEntry(key: string, value: unknown): SavedEntry | undefined {
   if (!key.startsWith(`${providerId}|`) || !Array.isArray(value.rows)) return undefined;
   const okAtMs = optionalTime(value.okAtMs);
   const checkedAtMs = optionalTime(value.checkedAtMs);
-  const error = parseError(value.error);
+  const error = parseError(value.error, checkedAtMs ?? undefined);
   if (okAtMs === null || checkedAtMs === null || error === null) return undefined;
   const failures =
     Number.isInteger(value.failures) && (value.failures as number) >= 0

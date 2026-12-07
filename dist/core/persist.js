@@ -18,7 +18,7 @@ import { writeJsonAtomic } from "../lib/atomic-json.js";
 import { withFileLock } from "../lib/file-lock.js";
 import { isRecord } from "../lib/json-guards.js";
 import { getOpencodeRuntimeDirs } from "../lib/opencode-runtime-paths.js";
-import { isQuotaErrorCode } from "./errors.js";
+import { classifyError, isQuotaErrorCode } from "./errors.js";
 import { safeDetail } from "./redact.js";
 import { LABEL_MAX_CODE_POINTS, validateRows } from "./validate.js";
 import { isQuotaWindow } from "./windows.js";
@@ -41,7 +41,7 @@ function optionalTime(value) {
         return undefined;
     return typeof value === "number" && Number.isFinite(value) ? value : null;
 }
-function parseError(value) {
+function parseError(value, checkedAtMs) {
     if (value === undefined)
         return undefined;
     if (!isRecord(value))
@@ -60,6 +60,16 @@ function parseError(value) {
         error.missing = true;
     if (typeof detail === "string")
         error.detail = safeDetail(detail, DETAIL_MAX_LENGTH);
+    // Re-classify stale fallback "internal" errors after rule updates without waiting out backoff.
+    if (error.code === "internal" && error.detail) {
+        const reclassified = classifyError(error.detail, checkedAtMs);
+        if (reclassified.code !== "internal") {
+            return {
+                ...reclassified,
+                ...(error.retryAtMs === undefined ? {} : { retryAtMs: error.retryAtMs }),
+            };
+        }
+    }
     return error;
 }
 function parseRows(providerId, value) {
@@ -83,7 +93,7 @@ function parseEntry(key, value) {
         return undefined;
     const okAtMs = optionalTime(value.okAtMs);
     const checkedAtMs = optionalTime(value.checkedAtMs);
-    const error = parseError(value.error);
+    const error = parseError(value.error, checkedAtMs ?? undefined);
     if (okAtMs === null || checkedAtMs === null || error === null)
         return undefined;
     const failures = Number.isInteger(value.failures) && value.failures >= 0

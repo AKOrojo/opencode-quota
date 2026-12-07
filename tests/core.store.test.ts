@@ -908,6 +908,36 @@ describe("quota store", () => {
     expect((await savedFile()).entries[key]).not.toHaveProperty("debug");
   });
 
+  it("re-classifies a saved internal error whose detail now matches a specific rule", async () => {
+    const minimax = fakeProvider("minimax-coding-plan");
+    await makeStore([minimax.provider]).refresh({ reason: "manual" });
+    const saved = await savedFile();
+    const [key] = Object.keys(saved.entries);
+    if (!key) throw new Error("nothing saved");
+    await writeFile(
+      file,
+      JSON.stringify({
+        ...saved,
+        entries: {
+          [key]: {
+            ...saved.entries[key],
+            error: {
+              code: "internal",
+              detail: "MiniMax API error: no active token plan subscription",
+            },
+            failures: 7,
+          },
+        },
+      }),
+    );
+
+    const restarted = only(await makeStore([minimax.provider], HOUR).snapshot());
+    expect(restarted.error).toEqual({
+      code: "no_plan",
+      detail: "MiniMax API error: no active token plan subscription",
+    });
+  });
+
   it("keeps a failing login's last rows and backs off when another login answers", async () => {
     const copilot = fakeProvider();
     copilot.fetch.mockResolvedValue({
