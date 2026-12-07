@@ -134,6 +134,13 @@ describe.each(ENDPOINTS)("MiniMax $endpoint", (endpoint) => {
       message: "MiniMax API error: unknown error",
     },
     {
+      reply: () => ({
+        base_resp: { status_code: 1000, status_msg: "no active token plan subscription" },
+      }),
+      code: "no_plan",
+      message: "MiniMax API error: no active token plan subscription",
+    },
+    {
       reply: () => ({}),
       code: "bad_response",
       message: "MiniMax API response missing base_resp",
