@@ -3,6 +3,7 @@ import { queryAgyCliQuota } from "../lib/agy-cli.js";
 import type { QuotaProvider, QuotaProviderContext } from "../lib/entries.js";
 import { AGY_AUTH_KEYS, AGY_FLAVOR, compareAgyBuckets } from "../lib/google-agy.js";
 import { googleLoginsIdentity, readGoogleLogins } from "../lib/google-oauth-quota.js";
+import { isAnyProviderIdAvailable } from "../lib/provider-availability.js";
 import { parseProviderModelRef } from "../lib/provider-model-matching.js";
 import type {
   GoogleAgyAuthSourceKey,
@@ -109,6 +110,20 @@ function isAgyModel(model: string): boolean {
   return (AGY_AUTH_KEYS as readonly string[]).includes(providerId);
 }
 
+const AGY_BRIDGE_IDS = ["antigravity-acp", "agy"] as const;
+
+async function isAgyBridgeAvailable(ctx: QuotaProviderContext): Promise<boolean> {
+  return await isAnyProviderIdAvailable({
+    ctx,
+    candidateIds: AGY_BRIDGE_IDS,
+    fallbackOnError: false,
+  });
+}
+
+async function shouldUseAgyCliSource(ctx: QuotaProviderContext): Promise<boolean> {
+  return Boolean(ctx.config?.googleAgyCliSource) || (await isAgyBridgeAvailable(ctx));
+}
+
 export const googleAgyProvider: QuotaProvider = {
   id: "google-agy",
   cachePolicy: {
@@ -117,7 +132,7 @@ export const googleAgyProvider: QuotaProvider = {
       // The CLI reports no account of its own, so its rows cannot be told apart from another
       // account's after a sign-out or a switch. With the source on, no identity is claimed and
       // the rows stay in memory, as the store keeps rows whose account can't be told safely.
-      if (ctx.config?.googleAgyCliSource) return null;
+      if (await shouldUseAgyCliSource(ctx)) return null;
       return await googleLoginsIdentity(
         AGY_FLAVOR,
         await readGoogleLogins(AGY_FLAVOR, ctx.locationDirectory),
@@ -127,8 +142,8 @@ export const googleAgyProvider: QuotaProvider = {
 
   async isAvailable(ctx: QuotaProviderContext): Promise<boolean> {
     // The Antigravity CLI's own sign-in is a source of AGY quota too, when the settings ask for
-    // it. It is then always checked, so that a CLI that is missing or fails says so.
-    if (ctx.config?.googleAgyCliSource) return true;
+    // it or when an Antigravity ACP/CLI bridge provider is active in OpenCode.
+    if (await shouldUseAgyCliSource(ctx)) return true;
     return await isGoogleProviderAvailable(AGY_PROVIDER, ctx);
   },
 
@@ -136,12 +151,12 @@ export const googleAgyProvider: QuotaProvider = {
 
   async fetch(ctx: QuotaProviderContext) {
     const logins = await fetchGoogleProviderQuota(AGY_PROVIDER, ctx);
-    if (!ctx.config?.googleAgyCliSource) return logins;
     // The CLI is only asked when OpenCode's own logins have no quota number to show, so a login
     // that already reports one is not answered twice.
     if (logins.accounts.some((account) => account.rows.some((row) => row.type === "quota"))) {
       return logins;
     }
+    if (!(await shouldUseAgyCliSource(ctx))) return logins;
     const cli = await fetchAgyCliQuota(ctx);
     return {
       attempted: logins.attempted || cli.attempted,

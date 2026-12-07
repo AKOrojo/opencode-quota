@@ -15,8 +15,9 @@ export const AGY_AUTH_KEYS = [
   "google-agy",
   "opencode-agy-auth",
   "google-agy-auth",
-  // The provider id used by the Antigravity bridge that drives the `agy` CLI.
+  // Provider ids used by Antigravity bridges that drive the `agy` CLI.
   "agy",
+  "antigravity-acp",
 ] as const satisfies readonly GoogleAgyAuthSourceKey[];
 
 type AgyAccount = GoogleAccount<GoogleAgyAuthSourceKey>;

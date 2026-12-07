@@ -12,7 +12,9 @@
  * the command's own error text is never shown: a local program can print anything into it.
  */
 import { execFile } from "node:child_process";
-import { tmpdir } from "node:os";
+import { accessSync, constants as fsConstants, statSync } from "node:fs";
+import { homedir, tmpdir } from "node:os";
+import { join } from "node:path";
 import { toAgyBuckets } from "./google-agy.js";
 import { asRecord, finiteNumber, nonEmptyString } from "./json-guards.js";
 export const AGY_CLI_COMMAND = "agy";
@@ -29,9 +31,9 @@ const OUTPUT_LIMIT_CODE = "ERR_CHILD_PROCESS_STDIO_MAXBUFFER";
 const NO_RESET_TIME_MS = 0;
 const NOT_INSTALLED = `Antigravity CLI (\`${AGY_CLI_COMMAND}\`) is not installed or not on PATH.`;
 const UNEXPECTED_OUTPUT = `Unexpected \`${AGY_CLI_COMMAND} ${AGY_CLI_USAGE_ARGS.join(" ")}\` output.`;
-function runAgyCli(args, timeoutMs) {
+function execAgy(command, args, timeoutMs) {
     return new Promise((resolve) => {
-        const child = execFile(AGY_CLI_COMMAND, [...args], {
+        const child = execFile(command, [...args], {
             encoding: "utf8",
             timeout: timeoutMs,
             maxBuffer: AGY_CLI_OUTPUT_LIMIT_BYTES,
@@ -62,6 +64,45 @@ function runAgyCli(args, timeoutMs) {
         // instead of the whole timeout.
         child.stdin?.end();
     });
+}
+function isExecutableFile(filePath) {
+    try {
+        if (!statSync(filePath).isFile())
+            return false;
+        accessSync(filePath, process.platform === "win32" ? fsConstants.F_OK : fsConstants.X_OK);
+        return true;
+    }
+    catch {
+        return false;
+    }
+}
+function fallbackAgyBinary() {
+    const envPath = process.env.AGY_BIN?.trim();
+    if (envPath && isExecutableFile(envPath))
+        return envPath;
+    const home = process.env.HOME || process.env.USERPROFILE || homedir();
+    const candidates = process.platform === "win32"
+        ? [
+            ...(process.env.LOCALAPPDATA
+                ? [join(process.env.LOCALAPPDATA, "Programs", "Antigravity", "bin", "agy.exe")]
+                : []),
+            ...(home ? [join(home, ".local", "bin", "agy.exe")] : []),
+        ]
+        : [
+            ...(home ? [join(home, ".local", "bin", "agy"), join(home, "bin", "agy")] : []),
+            "/opt/homebrew/bin/agy",
+            "/usr/local/bin/agy",
+            "/opt/Antigravity/bin/agy",
+            "/usr/bin/agy",
+        ];
+    return candidates.find(isExecutableFile);
+}
+async function runAgyCli(args, timeoutMs) {
+    const primary = await execAgy(AGY_CLI_COMMAND, args, timeoutMs);
+    if (primary.spawnErrorCode !== NOT_INSTALLED_CODE)
+        return primary;
+    const fallback = fallbackAgyBinary();
+    return fallback ? await execAgy(fallback, args, timeoutMs) : primary;
 }
 /** One `command.data.groups[].buckets[]` item, as the quota API's summary spells it. */
 function toSummaryBucket(bucket) {

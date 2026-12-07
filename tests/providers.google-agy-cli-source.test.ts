@@ -12,6 +12,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
+import { rowsFromProviderResult } from "../src/core/rows.js";
 import { agyCompanion } from "../src/lib/google-companion-credentials.js";
 import { getOpencodeRuntimeDirs } from "../src/lib/opencode-runtime-paths.js";
 import { __resetResolvedAuthIdentityForTests } from "../src/lib/resolved-auth-identity.js";
@@ -426,5 +427,25 @@ describe("the Antigravity CLI source's availability", () => {
 
     expect(await googleAgyProvider.isAvailable(ctx)).toBe(true);
     expect(execFileMock).not.toHaveBeenCalled();
+  });
+
+  it("makes Google AGY available and queries the CLI when `antigravity-acp` is listed", async () => {
+    fakeCli(() => ({ stdout: usageOutput() }));
+
+    const ctx = createProviderAvailabilityContext({ providerIds: ["antigravity-acp"] });
+
+    expect(await googleAgyProvider.isAvailable(ctx)).toBe(true);
+    const fetched = rowsFromProviderResult(
+      "google-agy",
+      await googleAgyProvider.fetch(ctx),
+      Date.now(),
+    );
+    expect(fetched.error).toBeUndefined();
+    expect(fetched.rows.map((row) => [row.id, row.account, row.percentRemaining])).toEqual([
+      ["google-agy.gemini.weekly", "Antigravity CLI", 10],
+      ["google-agy.gemini.five_hour", "Antigravity CLI", 89],
+      ["google-agy.claude_gpt.weekly", "Antigravity CLI", 100],
+      ["google-agy.claude_gpt.five_hour", "Antigravity CLI", 100],
+    ]);
   });
 });

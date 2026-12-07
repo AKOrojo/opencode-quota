@@ -20,6 +20,7 @@ const binDir = join(root, "bin");
 const argvFile = join(root, "argv");
 const cwdFile = join(root, "cwd");
 const originalPath = process.env.PATH ?? "";
+const originalHome = process.env.HOME;
 
 /** A fake `agy` that answers `usage --json` with `output` and records how it was started. */
 function writeFakeAgy(output: string): void {
@@ -66,6 +67,8 @@ beforeEach(() => {
 
 afterEach(() => {
   process.env.PATH = originalPath;
+  if (originalHome === undefined) delete process.env.HOME;
+  else process.env.HOME = originalHome;
 });
 
 afterAll(() => rmSync(root, { recursive: true, force: true }));
@@ -99,6 +102,7 @@ describe.runIf(POSIX_HOST)("the Antigravity CLI quota source with a real program
 
   it("says so on a machine without the CLI", async () => {
     process.env.PATH = join(root, "empty");
+    process.env.HOME = join(root, "empty-home");
 
     const result = await queryAgyCliQuota();
 

@@ -11,9 +11,11 @@ import {
 import { googleAgyProvider } from "../src/providers/google-agy.js";
 
 describe("Google AGY runtime ids", () => {
-  it("claims the `agy` provider id", () => {
+  it("claims the `agy` and `antigravity-acp` provider ids", () => {
     expect(getQuotaProviderRuntimeIds("google-agy")).toContain("agy");
+    expect(getQuotaProviderRuntimeIds("google-agy")).toContain("antigravity-acp");
     expect(getQuotaProviderIdsForRuntimeId("agy")).toEqual(["google-agy"]);
+    expect(getQuotaProviderIdsForRuntimeId("antigravity-acp")).toEqual(["google-agy"]);
   });
 
   it("keeps the ids it already claimed", () => {
@@ -22,14 +24,16 @@ describe("Google AGY runtime ids", () => {
     }
   });
 
-  it("lists `agy` among the auth source keys", () => {
+  it("lists `agy` and `antigravity-acp` among the auth source keys", () => {
     expect(AGY_AUTH_KEYS).toContain("agy");
+    expect(AGY_AUTH_KEYS).toContain("antigravity-acp");
   });
 });
 
 describe("Google AGY model matching", () => {
-  it("claims a model from the `agy` provider", () => {
+  it("claims a model from the `agy` and `antigravity-acp` providers", () => {
     expect(googleAgyProvider.matchesCurrentModel("agy/gemini-3.8-flash")).toBe(true);
+    expect(googleAgyProvider.matchesCurrentModel("antigravity-acp/gemini-4-hydrogen")).toBe(true);
   });
 
   it("claims a model from the Antigravity auth providers", () => {

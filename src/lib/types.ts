@@ -16,8 +16,9 @@ export type GoogleAgyAuthSourceKey =
   | "google-agy"
   | "opencode-agy-auth"
   | "google-agy-auth"
-  // The provider id used by the Antigravity bridge that drives the `agy` CLI.
-  | "agy";
+  // Provider ids used by Antigravity bridges that drive the `agy` CLI.
+  | "agy"
+  | "antigravity-acp";
 
 /**
  * Copilot subscription tier.
