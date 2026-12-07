@@ -26,6 +26,12 @@ function statusRow(text: string): ProviderRow {
   return { ...FREE_ROW, text };
 }
 
+/** Row keys allow only `[A-Za-z0-9_-]` inside dotted segments, so fold the model id into that. */
+function modelRowKey(model: string): string {
+  const safe = model.replace(/[^A-Za-z0-9_-]+/gu, "-").slice(0, 120);
+  return `model.${safe || "unknown"}`;
+}
+
 function verdictWord(verdict: FreeLaneVerdict): string {
   switch (verdict) {
     case "available":
@@ -59,7 +65,7 @@ export const opencodeFreeProvider: QuotaProvider = {
     for (const observation of snapshot.observations.slice(0, 5)) {
       rows.push({
         ...FREE_ROW,
-        key: `model.${observation.model}`,
+        key: modelRowKey(observation.model),
         label: observation.model.split("/").pop() ?? observation.model,
         text: verdictWord(observation.verdict),
         prominence: "supplementary",

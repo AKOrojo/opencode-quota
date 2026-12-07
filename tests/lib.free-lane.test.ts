@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { rowsFromProviderResult } from "../src/core/rows.js";
 import type { QuotaProviderContext } from "../src/lib/entries.js";
 import {
   freeLaneStatus,
@@ -37,6 +38,19 @@ describe("OpenCode Free lane", () => {
     expect(row.type).toBe("status");
     expect(row.text).toContain("Not tested yet");
     expect(JSON.stringify(row)).not.toContain("percentRemaining");
+  });
+
+  it("keeps the per-model row for a model id containing a slash", async () => {
+    observeModelSelection("session-1", "opencode/deepseek-v4.1-flash-free");
+    observeSuccess("session-1");
+
+    const result = await opencodeFreeProvider.fetch({} as QuotaProviderContext);
+    const checked = rowsFromProviderResult("opencode-free", result);
+    expect(checked.debug).not.toContainEqual(expect.objectContaining({ key: "dropped_row" }));
+    expect(checked.rows.map((row) => row.id)).toEqual([
+      "opencode-free.availability",
+      "opencode-free.model.opencode-deepseek-v4-1-flash-free",
+    ]);
   });
 
   it("records a real 429 as throttled without sending a request", () => {
