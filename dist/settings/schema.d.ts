@@ -57,6 +57,9 @@ export declare const defaultSettings: () => {
             plan: "none" | "pro" | "pro-plus" | "ultra";
         };
         custom: QuotaProviderDefinition[];
+        "google-agy": {
+            agyCliSource: boolean;
+        };
         off: string[];
         opencode: {
             monthlyLimitUsd: number | null;

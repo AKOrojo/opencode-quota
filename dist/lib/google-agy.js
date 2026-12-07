@@ -94,9 +94,10 @@ function toAgyBucket(bucket, family, account) {
 }
 /**
  * Rows of the grouped summary, or of the top-level buckets when no group has a
- * usable row. Duplicate rows keep the most constrained one.
+ * usable row. Duplicate rows keep the most constrained one. Only the account's source key and
+ * email are read, so a source without a login of its own (the Antigravity CLI) can use it too.
  */
-function toAgyBuckets(response, account) {
+export function toAgyBuckets(response, account) {
     const rows = [];
     const addRows = (buckets, family) => {
         if (!family || !Array.isArray(buckets))

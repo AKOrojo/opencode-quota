@@ -28,6 +28,7 @@ function registryProviderIds(providers, off) {
 export function providerContext(host, loaded = host.settings(), model) {
     const { settings, fromFile } = loaded;
     const { anthropic, cursor, opencode } = settings.providers;
+    const googleAgy = settings.providers["google-agy"];
     return {
         client: host.client,
         resolveRuntimeProviderIds: createRuntimeProviderIdResolver(host.client),
@@ -39,6 +40,7 @@ export function providerContext(host, loaded = host.settings(), model) {
             cursorIncludedApiUsd: cursor.includedApiUsd ?? undefined,
             cursorBillingCycleStartDay: cursor.billingCycleStartDay ?? undefined,
             opencodeMonthlyLimit: opencode.monthlyLimitUsd ?? undefined,
+            googleAgyCliSource: googleAgy.agyCliSource,
             requestTimeoutMs: settings.providers.checking.requestTimeoutMs,
             requestTimeoutMsConfigured: fromFile.includes("providers.checking.requestTimeoutMs"),
             enabledProviders: registryProviderIds(registeredProviders(host), settings.providers.off),
@@ -219,7 +221,8 @@ async function readProviderSource(host, model) {
             return false;
         }
     }));
-    // A settings change that alters what a provider reports also changes its identity.
+    // A settings change that alters what a provider reports also changes its identity. Only a
+    // switched-on Antigravity CLI source does, so every other settings file keeps the key it had.
     const { config } = ctx;
     const settingsKey = JSON.stringify([
         config.anthropicBinaryPath ?? null,
@@ -227,6 +230,7 @@ async function readProviderSource(host, model) {
         config.cursorIncludedApiUsd ?? null,
         config.cursorBillingCycleStartDay ?? null,
         config.opencodeMonthlyLimit ?? null,
+        ...(config.googleAgyCliSource ? [true] : []),
         config.quotaProviders ?? [],
     ]);
     const availableProviderIds = config.quotaProviders?.length

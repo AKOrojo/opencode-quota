@@ -1,7 +1,9 @@
+import { queryAgyCliQuota } from "../lib/agy-cli.js";
 import { AGY_AUTH_KEYS, AGY_FLAVOR, compareAgyBuckets } from "../lib/google-agy.js";
+import { googleLoginsIdentity, readGoogleLogins } from "../lib/google-oauth-quota.js";
 import { parseProviderModelRef } from "../lib/provider-model-matching.js";
-import { FIVE_HOUR, keySlug, quotaRow, WEEKLY } from "./contract.js";
-import { fetchGoogleProviderQuota, googleCachePolicy, isGoogleProviderAvailable, remainingCount, } from "./google-oauth-provider.js";
+import { failedAccount, FIVE_HOUR, keySlug, quotaRow, WEEKLY, } from "./contract.js";
+import { fetchGoogleProviderQuota, isGoogleProviderAvailable, remainingCount, } from "./google-oauth-provider.js";
 function formatFamilyLabel(family) {
     if (family === "Gemini Models")
         return "Gemini";
@@ -11,9 +13,10 @@ function formatFamilyLabel(family) {
 }
 /**
  * `<family>.<window>`, for example `claude_gpt.weekly`, labelled "Claude/GPT Weekly", with the
- * remaining count when AGY gives one (AGY does not name its unit).
+ * remaining count when AGY gives one (AGY does not name its unit). The row key is the same for
+ * every source, so a row keeps its id, and the user's settings for it, whichever source answered.
  */
-function agyRow(bucket) {
+function agyRow(bucket, method = "remote_api") {
     const family = formatFamilyLabel(bucket.family);
     const familyKey = keySlug(family);
     if (!familyKey)
@@ -29,6 +32,7 @@ function agyRow(bucket) {
             resetsAt: bucket.resetTimeIso,
         }),
         ...(remaining ? { remaining } : {}),
+        method,
     };
 }
 const AGY_PROVIDER = {
@@ -36,6 +40,36 @@ const AGY_PROVIDER = {
     compareBuckets: compareAgyBuckets,
     row: agyRow,
 };
+/**
+ * The Antigravity CLI's own numbers, when `providers.google-agy.agyCliSource` is on. It is a
+ * separate account, named for its source, so its numbers are never read as an OpenCode login's.
+ */
+const AGY_CLI_ACCOUNT = "Google AGY (Antigravity CLI)";
+async function fetchAgyCliQuota(ctx) {
+    const result = await queryAgyCliQuota({
+        requestTimeoutMs: ctx.config?.requestTimeoutMsConfigured
+            ? ctx.config.requestTimeoutMs
+            : undefined,
+    });
+    if (!result.success) {
+        return {
+            attempted: true,
+            accounts: [failedAccount(AGY_CLI_ACCOUNT, result.error, result.facts)],
+            debug: [{ key: "agy_cli_source", value: "failed" }],
+        };
+    }
+    return {
+        attempted: true,
+        accounts: [
+            {
+                name: AGY_CLI_ACCOUNT,
+                rows: result.buckets.flatMap((bucket) => agyRow(bucket, "local_cli") ?? []),
+                errors: [],
+            },
+        ],
+        debug: [{ key: "agy_cli_source", value: "ready" }],
+    };
+}
 /** An AGY runtime id, or an opencode-antigravity-auth model (`google/antigravity-…`). */
 function isAgyModel(model) {
     const { providerId, modelId } = parseProviderModelRef(model);
@@ -45,9 +79,40 @@ function isAgyModel(model) {
 }
 export const googleAgyProvider = {
     id: "google-agy",
-    cachePolicy: googleCachePolicy(AGY_PROVIDER),
-    isAvailable: (ctx) => isGoogleProviderAvailable(AGY_PROVIDER, ctx),
+    cachePolicy: {
+        kind: "resolved-auth",
+        resolveIdentity: async (ctx) => {
+            // The CLI reports no account of its own, so its rows cannot be told apart from another
+            // account's after a sign-out or a switch. With the source on, no identity is claimed and
+            // the rows stay in memory, as the store keeps rows whose account can't be told safely.
+            if (ctx.config?.googleAgyCliSource)
+                return null;
+            return await googleLoginsIdentity(AGY_FLAVOR, await readGoogleLogins(AGY_FLAVOR, ctx.locationDirectory));
+        },
+    },
+    async isAvailable(ctx) {
+        // The Antigravity CLI's own sign-in is a source of AGY quota too, when the settings ask for
+        // it. It is then always checked, so that a CLI that is missing or fails says so.
+        if (ctx.config?.googleAgyCliSource)
+            return true;
+        return await isGoogleProviderAvailable(AGY_PROVIDER, ctx);
+    },
     matchesCurrentModel: isAgyModel,
-    fetch: (ctx) => fetchGoogleProviderQuota(AGY_PROVIDER, ctx),
+    async fetch(ctx) {
+        const logins = await fetchGoogleProviderQuota(AGY_PROVIDER, ctx);
+        if (!ctx.config?.googleAgyCliSource)
+            return logins;
+        // The CLI is only asked when OpenCode's own logins have no quota number to show, so a login
+        // that already reports one is not answered twice.
+        if (logins.accounts.some((account) => account.rows.some((row) => row.type === "quota"))) {
+            return logins;
+        }
+        const cli = await fetchAgyCliQuota(ctx);
+        return {
+            attempted: logins.attempted || cli.attempted,
+            accounts: [...logins.accounts, ...cli.accounts],
+            debug: [...logins.debug, ...cli.debug],
+        };
+    },
 };
 //# sourceMappingURL=google-agy.js.map

@@ -164,6 +164,9 @@ export declare function createFileDisplay(server: import("./server-settings.js")
                 plan: "none" | "pro" | "pro-plus" | "ultra";
             };
             custom: import("../index.js").QuotaProviderDefinition[];
+            "google-agy": {
+                agyCliSource: boolean;
+            };
             off: string[];
             opencode: {
                 monthlyLimitUsd: number | null;

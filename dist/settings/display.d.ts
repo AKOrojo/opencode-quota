@@ -446,6 +446,11 @@ export declare const SETTINGS_SCHEMA: {
         readonly nullable: true;
         readonly default: null;
     };
+    /** Ask the Antigravity CLI for the quota of the account it is signed in to. */
+    readonly "providers.google-agy.agyCliSource": {
+        readonly kind: "boolean";
+        readonly default: boolean;
+    };
     readonly "providers.opencode.monthlyLimitUsd": {
         readonly kind: "number";
         readonly integer: false;
