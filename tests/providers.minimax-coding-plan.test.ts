@@ -128,6 +128,16 @@ describe.each(ENDPOINTS)("MiniMax $endpoint", (endpoint) => {
       code: "login_expired",
       message: "MiniMax API error: login fail: bad secret",
     },
+    {
+      reply: () => ({ base_resp: { status_code: 1000, status_msg: "unknown error" } }),
+      code: "provider_error",
+      message: "MiniMax API error: unknown error",
+    },
+    {
+      reply: () => ({}),
+      code: "bad_response",
+      message: "MiniMax API response missing base_resp",
+    },
   ])("shows $code for: $message", async ({ reply, code, message }) => {
     process.env[envVar] = "env-key";
     fakeHttp(reply);

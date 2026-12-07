@@ -226,21 +226,35 @@ async function queryMiniMaxQuota(
   }
 
   try {
-    const payload = reply.json as MiniMaxApiResponse;
-    if (payload.base_resp?.status_code !== 0) {
+    const payload = asRecord(reply.json);
+    const baseResp = asRecord(payload?.base_resp);
+    if (!baseResp || typeof baseResp.status_code !== "number") {
       return {
-        error: `MiniMax API error: ${sanitizeMiniMaxMessage(payload.base_resp?.status_msg ?? "unknown")}`,
+        error: "MiniMax API response missing base_resp",
+        facts: { code: "bad_response" },
+      };
+    }
+    if (baseResp.status_code !== 0) {
+      const statusMsg = typeof baseResp.status_msg === "string" ? baseResp.status_msg : "unknown";
+      return {
+        error: `MiniMax API error: ${sanitizeMiniMaxMessage(statusMsg)}`,
+        facts: { code: "provider_error" },
       };
     }
 
-    const matchingModels = (payload.model_remains ?? []).filter(
+    const matchingModels = (
+      Array.isArray(payload?.model_remains) ? payload.model_remains : []
+    ).filter(
       (model): model is MiniMaxModelRemain =>
         isMiniMaxModelRecord(model) && isMiniMaxCodingModelName(model.model_name),
     );
     const canonicalModel = selectCanonicalMiniMaxModel(matchingModels, endpointId);
     return { rows: canonicalModel ? minimaxRows(canonicalModel, endpointId) : [] };
   } catch (err) {
-    return { error: sanitizeMiniMaxMessage(err instanceof Error ? err.message : String(err)) };
+    return {
+      error: sanitizeMiniMaxMessage(err instanceof Error ? err.message : String(err)),
+      facts: { code: "bad_response" },
+    };
   }
 }
 
