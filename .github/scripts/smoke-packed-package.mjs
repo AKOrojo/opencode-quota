@@ -47,6 +47,7 @@ const tarball = artifact.tarballPath;
 const rootPackage = JSON.parse(
   await readFile(new URL("../../package.json", import.meta.url), "utf8"),
 );
+const packageName = rootPackage.name;
 const sdkMetricsVersion = rootPackage.devDependencies?.["@opentelemetry/sdk-metrics"];
 if (!/^\d+\.\d+\.\d+$/.test(sdkMetricsVersion ?? "")) {
   throw new Error("Expected an exact development-only @opentelemetry/sdk-metrics version.");
@@ -63,16 +64,18 @@ try {
     import path from "node:path";
     import { fileURLToPath, pathToFileURL } from "node:url";
 
-    const rootExportUrl = import.meta.resolve("@akorojo/opencode-quota");
-    const { default: server } = await import("@akorojo/opencode-quota");
-    await import("@akorojo/opencode-quota/server");
+    const rootExportUrl = import.meta.resolve("${packageName}");
+    const { default: server } = await import("${packageName}");
+    await import("${packageName}/server");
     assert.equal(typeof server.setup, "function");
     const { metrics } = await import("@opentelemetry/api");
     assert.equal(typeof metrics.getMeter, "function");
 
-    const tuiExportUrl = import.meta.resolve("@akorojo/opencode-quota/tui");
+    const tuiExportUrl = import.meta.resolve("${packageName}/tui");
     const tuiExportPath = fileURLToPath(tuiExportUrl);
-    assert.match(tuiExportPath, /node_modules\\/\\@slkiser\\/opencode-quota\\/dist\\/tui\\.js$/);
+    assert.ok(
+      tuiExportPath.endsWith(path.join("node_modules", ${JSON.stringify(packageName)}, "dist", "tui.js")),
+    );
     // dist/tui.js re-exports the TUI plugin from dist/tui/index.js.
     const tuiEntry = await readFile(tuiExportPath, "utf8");
     assert.equal(tuiEntry.trim(), 'export { default } from "./tui/index.js";');
@@ -86,7 +89,7 @@ try {
     assert.ok(!tuiSource.includes("jsx-dev-runtime"));
 
     const pkg = JSON.parse(
-      await readFile("node_modules/@akorojo/opencode-quota/package.json", "utf8"),
+      await readFile("node_modules/${packageName}/package.json", "utf8"),
     );
     assert.equal(pkg.engines?.node, "^22.13.0 || >=23.4.0");
     // API 1.9.x uses a host meter provider registered by API 1.9 or newer; a newer
@@ -142,8 +145,7 @@ try {
   const cliPath = path.join(
     workdir,
     "node_modules",
-    "@slkiser",
-    "opencode-quota",
+    ...packageName.split("/"),
     "dist",
     "bin",
     "opencode-quota.js",

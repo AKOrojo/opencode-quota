@@ -68,6 +68,10 @@ async function findInstalledPackages(nodeModulesDir, names, found = [], visited 
 }
 
 const artifact = await verifyReleaseArtifact(inputPath);
+const rootPackage = JSON.parse(
+  await readFile(new URL("../../package.json", import.meta.url), "utf8"),
+);
+const packageName = rootPackage.name;
 const workdir = await mkdtemp(path.join(tmpdir(), "opencode-quota-global-smoke-"));
 
 try {
@@ -90,18 +94,13 @@ try {
     workdir,
   );
 
-  const installedPackageDir = path.join(
-    prefix,
-    "lib",
-    "node_modules",
-    "@slkiser",
-    "opencode-quota",
-  );
+  const installedPackageDir = path.join(prefix, "lib", "node_modules", ...packageName.split("/"));
   const installed = JSON.parse(
     await readFile(path.join(installedPackageDir, "package.json"), "utf8"),
   );
-  assert.equal(installed.name, "@akorojo/opencode-quota");
-  assert.equal(artifact.filename, `slkiser-opencode-quota-${installed.version}.tgz`);
+  assert.equal(installed.name, packageName);
+  const expectedTarball = `${packageName.replace(/^@/u, "").replace(/\//gu, "-")}-${installed.version}.tgz`;
+  assert.equal(artifact.filename, expectedTarball);
   await access(path.join(prefix, "bin", "opencode-quota"));
   const hostProvided = await findInstalledPackages(
     path.join(prefix, "lib", "node_modules"),
