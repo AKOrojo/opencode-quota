@@ -43,7 +43,9 @@ jobs:
         run: pnpm run compile
 
       - name: Pack the exact artifact
-        run: npm pack --pack-destination ./package-artifacts
+        run: |
+          mkdir -p ./package-artifacts
+          npm pack --pack-destination ./package-artifacts
 
       - name: Publish to npm
         run: |
