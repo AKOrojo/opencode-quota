@@ -177,7 +177,7 @@ jobs:
       - name: Point next at the new stable version
         env:
           RELEASE_TAG: ${{ github.event.release.tag_name }}
-          PACKAGE: "@slkiser/opencode-quota"
+          PACKAGE: "@akorojo/opencode-quota"
         run: |
           VERSION="${RELEASE_TAG#v}"
           NEXT="$(npm view "$PACKAGE" dist-tags.next)"

@@ -90,7 +90,7 @@ describe("opencode config provider discovery", () => {
         plugin: [
           "opencode-gemini-auth",
           "cursor-opencode-provider/plugin/opencode2",
-          "@slkiser/opencode-quota",
+          "@akorojo/opencode-quota",
         ],
       }),
       "utf8",

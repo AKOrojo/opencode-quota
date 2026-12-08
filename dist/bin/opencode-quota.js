@@ -4,9 +4,9 @@ import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 const USAGE = [
     "Usage:",
-    "  npx @slkiser/opencode-quota show [--provider <provider-id>] [--json] [--threshold <pct>]",
-    "  npx @slkiser/opencode-quota status [--provider <provider-id>] [--json]",
-    "  npx @slkiser/opencode-quota --help",
+    "  npx @akorojo/opencode-quota show [--provider <provider-id>] [--json] [--threshold <pct>]",
+    "  npx @akorojo/opencode-quota status [--provider <provider-id>] [--json]",
+    "  npx @akorojo/opencode-quota --help",
     "",
     "Commands:",
     "  show    Print a quick quota glance",

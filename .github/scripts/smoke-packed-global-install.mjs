@@ -100,7 +100,7 @@ try {
   const installed = JSON.parse(
     await readFile(path.join(installedPackageDir, "package.json"), "utf8"),
   );
-  assert.equal(installed.name, "@slkiser/opencode-quota");
+  assert.equal(installed.name, "@akorojo/opencode-quota");
   assert.equal(artifact.filename, `slkiser-opencode-quota-${installed.version}.tgz`);
   await access(path.join(prefix, "bin", "opencode-quota"));
   const hostProvided = await findInstalledPackages(

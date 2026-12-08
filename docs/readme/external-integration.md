@@ -19,7 +19,7 @@ opencode-quota show --json
 opencode-quota show --json --provider copilot
 
 # Exit with an error when comparable quota is below 5% (for example in CI)
-npx @slkiser/opencode-quota show --json --threshold 5
+npx @akorojo/opencode-quota show --json --threshold 5
 ```
 
 It works with OpenCode closed: it reads the quota OpenCode saved last and never asks a provider. See [Terminal commands](troubleshooting.md#terminal-commands).

@@ -92,7 +92,7 @@ describe("OpenCode JSON/JSONC config editor", () => {
     );
     const desiredData = {
       theme: "dark",
-      plugin: ["other-plugin", "@slkiser/opencode-quota@latest"],
+      plugin: ["other-plugin", "@akorojo/opencode-quota@latest"],
     };
     const comments = [
       {
@@ -116,7 +116,7 @@ describe("OpenCode JSON/JSONC config editor", () => {
     const dir = makeTempDir();
     const desiredData = {
       $schema: "https://opencode.ai/config.json",
-      plugin: ["@slkiser/opencode-quota@latest"],
+      plugin: ["@akorojo/opencode-quota@latest"],
     };
     const plan = await planEdit(dir, desiredData, "opencode.json", [
       { path: ["plugin"], text: "// OpenCode Quota: this must not appear in strict JSON." },
@@ -178,14 +178,14 @@ describe("config symlink-preserving writes", () => {
 
     await editConfig(
       configDir,
-      { plugin: ["other", "@slkiser/opencode-quota@latest"] },
+      { plugin: ["other", "@akorojo/opencode-quota@latest"] },
       "opencode.jsonc",
     );
 
     const updated = readFileSync(real, "utf8");
     expect(lstatSync(link).isSymbolicLink()).toBe(true);
     expect(updated).toContain("// keep");
-    expect(updated).toContain("@slkiser/opencode-quota@latest");
+    expect(updated).toContain("@akorojo/opencode-quota@latest");
   });
 
   it("fails closed when the link is retargeted after preview", async () => {

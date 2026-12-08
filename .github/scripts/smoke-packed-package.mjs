@@ -63,14 +63,14 @@ try {
     import path from "node:path";
     import { fileURLToPath, pathToFileURL } from "node:url";
 
-    const rootExportUrl = import.meta.resolve("@slkiser/opencode-quota");
-    const { default: server } = await import("@slkiser/opencode-quota");
-    await import("@slkiser/opencode-quota/server");
+    const rootExportUrl = import.meta.resolve("@akorojo/opencode-quota");
+    const { default: server } = await import("@akorojo/opencode-quota");
+    await import("@akorojo/opencode-quota/server");
     assert.equal(typeof server.setup, "function");
     const { metrics } = await import("@opentelemetry/api");
     assert.equal(typeof metrics.getMeter, "function");
 
-    const tuiExportUrl = import.meta.resolve("@slkiser/opencode-quota/tui");
+    const tuiExportUrl = import.meta.resolve("@akorojo/opencode-quota/tui");
     const tuiExportPath = fileURLToPath(tuiExportUrl);
     assert.match(tuiExportPath, /node_modules\\/\\@slkiser\\/opencode-quota\\/dist\\/tui\\.js$/);
     // dist/tui.js re-exports the TUI plugin from dist/tui/index.js.
@@ -86,7 +86,7 @@ try {
     assert.ok(!tuiSource.includes("jsx-dev-runtime"));
 
     const pkg = JSON.parse(
-      await readFile("node_modules/@slkiser/opencode-quota/package.json", "utf8"),
+      await readFile("node_modules/@akorojo/opencode-quota/package.json", "utf8"),
     );
     assert.equal(pkg.engines?.node, "^22.13.0 || >=23.4.0");
     // API 1.9.x uses a host meter provider registered by API 1.9 or newer; a newer

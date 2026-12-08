@@ -41,7 +41,7 @@ type ParsedArgs =
 const USAGE: Record<CliCommand, string> = {
   show: [
     "Usage:",
-    "  npx @slkiser/opencode-quota show [--provider <provider-id>] [--json] [--threshold <pct>]",
+    "  npx @akorojo/opencode-quota show [--provider <provider-id>] [--json] [--threshold <pct>]",
     "",
     "Options:",
     "  --provider <provider-id>  Show quota for one provider",
@@ -52,7 +52,7 @@ const USAGE: Record<CliCommand, string> = {
   ].join("\n"),
   status: [
     "Usage:",
-    "  npx @slkiser/opencode-quota status [--provider <provider-id>] [--json]",
+    "  npx @akorojo/opencode-quota status [--provider <provider-id>] [--json]",
     "",
     "Print the same Quota Status diagnostics as the /quota_status slash command,",
     "without launching OpenCode.",

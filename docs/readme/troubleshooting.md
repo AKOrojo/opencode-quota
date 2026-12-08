@@ -8,7 +8,7 @@
 2. Find the provider or feature that fails, and follow the matching fix below.
 3. Restart OpenCode after changing `opencode.json`. Changes to logins and `settings.jsonc` apply without a restart.
 
-Every provider missing? Check that `@slkiser/opencode-quota` is in the `plugin` list of `opencode.jsonc` or `.json`. That one entry also loads the TUI; no `tui.json` entry is needed.
+Every provider missing? Check that `@akorojo/opencode-quota` is in the `plugin` list of `opencode.jsonc` or `.json`. That one entry also loads the TUI; no `tui.json` entry is needed.
 
 ## Logins
 
@@ -102,7 +102,7 @@ Run `/quota_status` first. Every known provider has a section named after its id
 
 | Symptom                                   | Fix |
 | ----------------------------------------- | --- |
-| Cursor not detected                       | Put `cursor-opencode-provider/plugin/opencode2` before `@slkiser/opencode-quota` in `opencode.json`. |
+| Cursor not detected                       | Put `cursor-opencode-provider/plugin/opencode2` before `@akorojo/opencode-quota` in `opencode.json`. |
 | Unknown Cursor pricing                    | Press `p` in the TUI's Usage tab (`/quota_usage`). If still unknown, `unpriced_30d` in `/quota_status` shows the share of the last 30 days' tokens without a price; [Cursor](providers.md#cursor) lists the requests that have none. |
 
 </details>
@@ -150,7 +150,7 @@ Gemini CLI works only with Gemini Code Assist Standard or Enterprise (organizati
 
 | Symptom           | Google AGY                                                                | Gemini CLI |
 | ----------------- | ------------------------------------------------------------------------- | --- |
-| Companion missing | Put `@anthonyhaussman/opencode-agy-auth` before `@slkiser/opencode-quota` in `opencode.json`. | Put `opencode-gemini-auth` before `@slkiser/opencode-quota` in `opencode.json`. |
+| Companion missing | Put `@anthonyhaussman/opencode-agy-auth` before `@akorojo/opencode-quota` in `opencode.json`. | Put `opencode-gemini-auth` before `@akorojo/opencode-quota` in `opencode.json`. |
 | Login missing     | Run `opencode auth login google-agy`.                                     | Run `opencode auth login google`. |
 | Project missing   | Set `OPENCODE_AGY_PROJECT_ID` or `provider.google-agy.options.projectId`. | Set `provider.google.options.projectId`, `OPENCODE_GEMINI_PROJECT_ID`, `GOOGLE_CLOUD_PROJECT`, or `GOOGLE_CLOUD_PROJECT_ID`. |
 

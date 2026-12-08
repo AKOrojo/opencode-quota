@@ -280,12 +280,12 @@ describe("package manifest compatibility", () => {
       "the packed-package smoke (public imports, CLI, compiled TUI, OpenTelemetry)",
       "../.github/scripts/smoke-packed-package.mjs",
       [
-        'await import("@slkiser/opencode-quota");',
-        'await import("@slkiser/opencode-quota/server");',
+        'await import("@akorojo/opencode-quota");',
+        'await import("@akorojo/opencode-quota/server");',
         '"opencode-quota show"',
         '"opencode-quota status"',
-        "@slkiser/opencode-quota/tui",
-        'import.meta.resolve("@slkiser/opencode-quota/tui")',
+        "@akorojo/opencode-quota/tui",
+        'import.meta.resolve("@akorojo/opencode-quota/tui")',
         'readFile(tuiExportPath, "utf8")',
         "dist\\\\/tui\\\\.js",
         'const { metrics } = await import("@opentelemetry/api");',
@@ -305,7 +305,7 @@ describe("package manifest compatibility", () => {
       [
         '"opencode-quota init"',
         '"opencode-quota update"',
-        'await import("@slkiser/opencode-quota/tui")',
+        'await import("@akorojo/opencode-quota/tui")',
         "@opentelemetry/api@",
         'assert.rejects(import("@opentelemetry/api"))',
         'identity: "packed-absent"',
@@ -669,13 +669,13 @@ describe("package manifest compatibility", () => {
     };
 
     expect(commandsFor("5.0.1", false)).toEqual([
-      "npm view @slkiser/opencode-quota dist-tags.next",
+      "npm view @akorojo/opencode-quota dist-tags.next",
       "npx --yes semver@7 0.0.0",
       "npx --yes semver@7 --include-prerelease --range >5.0.2 5.0.1",
-      "npx --yes npm@^11.21.0 dist-tag add @slkiser/opencode-quota@5.0.2 next",
+      "npx --yes npm@^11.21.0 dist-tag add @akorojo/opencode-quota@5.0.2 next",
     ]);
     expect(commandsFor("5.1.0-beta.1", true)).toEqual([
-      "npm view @slkiser/opencode-quota dist-tags.next",
+      "npm view @akorojo/opencode-quota dist-tags.next",
       "npx --yes semver@7 0.0.0",
       "npx --yes semver@7 --include-prerelease --range >5.0.2 5.1.0-beta.1",
     ]);
