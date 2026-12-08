@@ -56,14 +56,6 @@ interface MiniMaxModelRemain {
   current_weekly_remaining_percent?: number;
 }
 
-interface MiniMaxApiResponse {
-  model_remains: MiniMaxModelRemain[];
-  base_resp: {
-    status_code: number;
-    status_msg: string;
-  };
-}
-
 interface MiniMaxWindowSpec {
   slot: typeof FIVE_HOUR | typeof WEEKLY;
   getTotal(model: MiniMaxModelRemain): number | undefined;
