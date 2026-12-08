@@ -107,8 +107,10 @@ export function readFreeLane(nowMs = Date.now()) {
     }
     if (latest.verdict === "blocked")
         return { verdict: "blocked", observations };
-    if (latest.verdict === "throttled")
-        return { verdict: "unknown", observations };
+    // No cooldown is live and the newest signal is not a block, so the lane is open again. An
+    // expired rate-limit window therefore counts as available: waiting for a fresh turn just to
+    // clear a stale "not tested since" reading would keep saying the lane is unknown while the
+    // models are usable.
     return { verdict: "available", observations };
 }
 function waitWords(ms) {
@@ -125,9 +127,7 @@ export function freeLaneStatus(snapshot) {
         case "blocked":
             return "Blocked for this client or region";
         case "unknown":
-            return snapshot.observations.length > 0
-                ? "Last rate-limit window ended; not tested since"
-                : "Not tested yet (no free-model turn observed)";
+            return "Not tested yet (no free-model turn observed)";
     }
 }
 //# sourceMappingURL=free-lane.js.map

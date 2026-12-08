@@ -95,6 +95,23 @@ describe("OpenCode Free lane", () => {
     expect(readFreeLane().verdict).not.toBe("throttled");
   });
 
+  it("reports an expired rate-limit window as available instead of staying unknown", () => {
+    vi.useFakeTimers();
+    const start = Date.now();
+    observeModelSelection("session-expired", "opencode/big-pickle");
+    observeFailure("session-expired", {
+      type: "FreeUsageLimitError",
+      status: 429,
+      retryAfterMs: 60_000,
+    });
+    expect(readFreeLane(start).verdict).toBe("throttled");
+
+    vi.setSystemTime(start + 61_000);
+    const snapshot = readFreeLane();
+    expect(snapshot.verdict).toBe("available");
+    expect(freeLaneStatus(snapshot)).toBe("Available");
+  });
+
   it("reports a client-gate 403 as blocked", () => {
     observeModelSelection("session-3", "opencode/hy4-flash-free");
     observeFailure("session-3", { type: "FreeTierError", status: 403 });
