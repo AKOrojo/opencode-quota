@@ -1,0 +1,56 @@
+name: Publish to npm on push to main
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write # npm OIDC trusted publishing (no NPM_TOKEN needed)
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Setup Node.js 24 for npm
+        uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org/
+
+      - name: Activate pnpm
+        run: |
+          corepack enable
+          corepack prepare pnpm@11.28.9 --activate
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Give this push a unique prerelease version
+        run: |
+          BASE="$(node -p "require('./package.json').version.split('-')[0]")"
+          VERSION="${BASE}-main.${GITHUB_RUN_NUMBER}.${GITHUB_RUN_ATTEMPT}"
+          echo "Publishing $VERSION"
+          pnpm version "$VERSION" --no-git-tag-version --allow-same-version
+
+      - name: Build tracked dist
+        run: pnpm run compile
+
+      - name: Pack the exact artifact
+        run: npm pack --pack-destination ./package-artifacts
+
+      - name: Publish to npm
+        run: |
+          shopt -s nullglob
+          tarballs=(package-artifacts/*.tgz)
+          if [ "${#tarballs[@]}" -ne 1 ]; then
+            echo "Expected exactly one tarball, found ${#tarballs[@]}." >&2
+            exit 1
+          fi
+          npm publish "./${tarballs[0]}" --tag latest --access public --provenance --ignore-scripts
